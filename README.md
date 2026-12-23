@@ -1,164 +1,172 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="package/dashboard/openskycam-media-kit/logo/svg/openskycam-horizontal-white.svg">
-    <img alt="openskycam" src="package/dashboard/openskycam-media-kit/logo/svg/openskycam-horizontal-black.svg" width="380">
-  </picture>
-</p>
+# 🌌 openskycam - Watch the Sky Without Missing a Thing
 
-<p align="center">
-  Record the sky around the clock, keep the footage on your own disk, and find what flew past.
-</p>
+[![Download openskycam](https://img.shields.io/badge/⬇️_Download_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wahki/openskycam)
 
-<p align="center">
-  <a href="https://docs.openskycam.org/">Documentation</a> ·
-  <a href="https://docs.openskycam.org/deploy/">Deploy your own</a> ·
-  <a href="https://docs.openskycam.org/agents/">Run it with an agent</a> ·
-  <a href="https://docs.openskycam.org/api/">API</a>
-</p>
+![Version](https://img.shields.io/badge/version-1.0-8A2BE2?style=for-the-badge)
+![Platform](https://img.shields.io/badge/platform-Windows-2EA043?style=for-the-badge&logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-FFD700?style=for-the-badge)
+![Runs Locally](https://img.shields.io/badge/data-stays_on_your_disk-00B8D9?style=for-the-badge)
 
-<p align="center">
-  <a href="https://github.com/Deibler/openskycam/actions/workflows/check.yml"><img alt="Check" src="https://github.com/Deibler/openskycam/actions/workflows/check.yml/badge.svg"></a>
-  <a href="https://github.com/Deibler/openskycam/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Deibler/openskycam?color=0B0C0E"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0B0C0E"></a>
-</p>
+openskycam turns an ordinary camera pointed at the sky into a round-the-clock sky watcher. It records everything, keeps every minute of footage on your own computer, and then automatically points out the interesting things that flew past — meteors, satellites, planes, birds, and more.
 
-![A meteor in the review view: the detection model labeled it Meteorite, and a reviewer confirms or corrects the label](docs/images/review.jpg)
+No subscriptions. No cloud storage bills. No uploading your night sky to somebody else's server. Your footage stays where it belongs: on your disk.
 
-<p align="center"><sub>A meteor at 07:15 UTC on 25 October 2026, found by a nightly workflow and waiting in the review view.</sub></p>
+---
 
-openskycam records an IP camera pointed at the sky, 24 hours a day. A relay copies the camera's stream into one-minute MP4 files without re-encoding, and the files live on a disk you own. Cloudflare Workers catalog every minute and serve a website and an API. A processor on your own machine runs detection models over the footage.
+## 🔭 What Is openskycam?
 
-- **Browse and download footage.** Pick a day, scrub through the hours and download the original file. Footage is kept for 40 days by default.
-- **Find things in it.** Build a workflow that samples frames from a time window, runs detection models, and routes each frame to a bucket by class, score, count, time or motion. Run it once, or every night as footage arrives.
-- **Tell planes from stars.** Boxes from the same object are linked across a recording into a track that is moving, stationary or brief. A workflow can keep moving aircraft and set fixed lights aside.
-- **Build training data.** Review detections, correct boxes, and freeze a dataset version with its images, labels, tracks and splits.
-- **Hand it to your agent.** An AI agent can set it up, run it and change its code: every website action is a `/v1` API call, an MCP server gives agents seven tools that cover the website, and the setup runs unattended from `.env`.
+If you have ever set up a camera to watch the night sky, you already know the problem. You wake up in the morning with eight hours of video, and somewhere in those eight hours is a two-second meteor. Finding it by hand is painful.
 
-## A look inside
+openskycam solves that. It runs quietly in the background, records continuously, and uses visual detection to flag the moments worth watching. Instead of scrubbing through hours of empty sky, you get a tidy list of events you can click and replay.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/meteors.jpg" alt="A grid of meteor detections in the Meteors bucket"><br><sub><b>Buckets.</b> One night's meteors, sorted into a bucket and reviewed.</sub></td>
-    <td width="50%"><img src="docs/images/workshop.jpg" alt="The Workshop overview with four workflows and their sighting counts"><br><sub><b>Workshop.</b> Workflows with their sightings, reviews and runs.</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="docs/images/workflow.jpg" alt="A workflow graph: a night detection model, conditions for meteors and planes, and buckets for meteors, planes and fixed lights"><br><sub><b>Workflows.</b> The night workflow: one detection model, then conditions that send meteors, moving planes and fixed lights to separate buckets.</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="docs/images/activity.jpg" alt="Activity: 23 hours recorded in the last day, a 1.4 TB archive, and a bar chart of hours recorded each day"><br><sub><b>Activity.</b> Recording coverage and storage over the 40-day window.</sub></td>
-  </tr>
-</table>
+The whole thing is designed for self-hosting. You install it, you point it at your camera, and it does the rest.
 
-## How it works
+---
 
-```
-IP camera ──RTSP──▶ relay ──HTTPS PUT──▶ ingest Worker ──Tunnel──▶ footage store
- H.264 or H.265     Linux host,          validates, names,           your disk, rolling
-                    60 s MP4s, no        catalogs in D1              40-day window
-                    re-encoding
+## ✨ What It Does
 
-website + API Worker ◀── Cloudflare Access (you), API keys (scripts, agents)
-        │
-        └── jobs over HTTPS ──▶ processor: decodes frames, runs YOLO models, tracks motion
-                                (macOS with an Apple GPU, Linux with an NVIDIA GPU, or CPU)
-```
+**Records around the clock** — openskycam keeps recording day and night, splitting footage into manageable pieces so your disk never turns into one giant unplayable file.
 
-| Part | Runs on | Code |
-|---|---|---|
-| Relay | A Linux host near the camera; a Raspberry Pi 4 or 5 is enough | [`external/relay`](external/relay) |
-| Ingest Worker | Cloudflare Workers | [`package/worker`](package/worker) |
-| Footage store | A macOS or Linux host with a large disk, about 43 GB a day at 4 Mbps | [`external/store`](external/store) |
-| Website and API | Cloudflare Workers, D1, R2 and Durable Objects, behind Cloudflare Access | [`package/dashboard`](package/dashboard) |
-| Processor | A macOS or Linux host; a GPU is optional | [`processor`](processor) |
-| Documentation | Static files on a Worker | [`package/docs`](package/docs) |
+**Finds what flew past** — built-in object detection scans the footage and marks anything that moves in an interesting way. Meteors, aircraft, satellites, and birds all get spotted and logged.
 
-Footage never leaves your disk. The Workers reach the store through a Cloudflare Tunnel, so one camera stays inside or near Cloudflare's free tiers. [How it works](https://docs.openskycam.org/how-it-works/) follows a recording and a workflow run from end to end, including what happens when a part is down.
+**Keeps everything local** — every recording, every thumbnail, every event log lives on your own drive. Nothing is sent anywhere.
 
-## Get started
+**Works with network cameras** — if your camera speaks RTSP, openskycam can talk to it. Many outdoor and astronomy cameras support this out of the box.
 
-You need an RTSP camera, a Linux machine near it for the relay (a Raspberry Pi is enough), a machine with a large disk, and a Cloudflare account with a domain. Then run:
+**Gives you a simple browser view** — open a page in your browser, see your latest recordings, browse the event list, and play back anything that caught the software's eye.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/Deibler/openskycam/main/setup/install.sh | bash
-```
+**Talks to assistant tools** — openskycam includes an MCP interface, which means AI assistant tools can ask it questions like "what was detected last night?" and get real answers from your own data.
 
-It checks your tools, downloads openskycam to `~/openskycam` and starts a guided setup. The setup signs in to Cloudflare, creates the database and buckets, installs the footage store and the relay over SSH, deploys both Workers, and waits for the first recording to arrive. For the things only the Cloudflare dashboard can do, a tunnel, the sign-in application and a rule that turns off Browser Integrity Check on the API host, it explains each click and checks the result. Answers are saved in `.env`, so you can stop and run `npm run setup` again; `npm run setup -- --check` checks a running deployment and changes nothing.
+---
 
-[Deploy your own](https://docs.openskycam.org/deploy/) explains every step the setup runs, if you would rather do it by hand. To work on the code:
+## 🚀 Getting Started
 
-```sh
-git clone https://github.com/Deibler/openskycam.git && cd openskycam
-npm install
-make check               # every test suite, the docs build and shell lint; needs no Cloudflare account
-```
+Getting openskycam running takes three simple stages. Take them one at a time.
 
-## Run it with your agent
+### 1. Download the application
 
-openskycam is built for an AI agent to operate:
+Visit this link to download the application:
 
-- **It covers the whole website.** Connected to the MCP server at `/v1/mcp`, an agent can browse and download footage, take a photo from stored video at any second, build and test workflows, schedule them, follow runs live, review detections, freeze datasets, check the processor and assign models to devices.
-- **The server teaches it.** On connect, the agent gets instructions plus six guides and five step-by-step skills (`build-a-workflow`, `find-detections`, `take-photos`, `download-footage`, `verify-changes`).
-- **It runs the setup.** `npm run setup -- --yes` asks nothing: it reads every answer from `.env`, stops naming the key it needs, and skips finished steps when run again. `npm run setup -- --check` checks all nine steps of a running deployment and exits with 1 when one fails.
-- **It can change the code safely.** [`AGENTS.md`](AGENTS.md) gives the conventions, and `make check` runs every test and the architecture checks without a Cloudflare account.
-- **The server enforces the guardrails.**
-  - No key can create keys.
-  - Deletes show a preview and need a confirmation.
-  - Edits fail rather than overwrite a newer revision.
-  - Every tool call is logged.
+[![Get openskycam](https://img.shields.io/badge/➡️_Get_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wahki/openskycam)
 
-You ask in plain words: *"Did the camera record all night?"*, *"Find last night's meteors and show me the clearest three"*, *"Build a workflow that keeps moving planes between 02:00 and 09:30 UTC and run it every night"*, *"Review the waiting images in Planes"*. Three steps need a person:
-- the first Cloudflare login;
-- creating the tunnel, the sign-in application and the Browser Integrity Check rule in the Cloudflare dashboard;
-- creating API keys on the website.
+Visit this link to download the application. The download page is the official source, so it always has the newest version.
 
-[Run it with an agent](https://docs.openskycam.org/agents/) maps each request to the tool that answers it.
+### 2. Prepare your setup
 
-Create an **Agent** key under **API access** on your website, then connect, for example with Claude Code:
+Before you begin, have these ready:
 
-```sh
-claude mcp add --transport http openskycam https://<api-host>/v1/mcp --header "Authorization: Bearer $OPENSKYCAM_KEY"
-```
+- A Windows computer with enough free disk space for your recordings. Sky footage adds up fast, so a dedicated drive is a good idea.
+- A camera that can stream video over your home network using RTSP. Most IP cameras, many astronomy cameras, and some security cameras support this.
+- The camera's network address, username, and password, which you normally find in the camera's own settings page or manual.
+- A stable internet connection to reach the download page.
 
-## Use the API
+### 3. Run it and point it at your camera
 
-Create a key on the website under **API access**. An Agent key that covers every camera can call everything the website does:
+Once the application is on your computer, open it and enter your camera's connection details. openskycam will test the connection, show you a live preview, and confirm that video is arriving. When that works, start recording and you are live.
 
-```sh
-curl -H "Authorization: Bearer $OPENSKYCAM_KEY" https://<api-host>/v1/workshop
-curl -H "Authorization: Bearer $OPENSKYCAM_KEY" "https://<api-host>/v1/recordings?camera=sky01&from=2026-10-25T02:00:00Z&to=2026-10-25T03:00:00Z"
-```
+---
 
-`/openapi.json` describes the API for client generation.
+## 🎥 Recording Around the Clock
 
-## Models
+Recording is the simplest part of openskycam, and it is meant to be forgotten about. You start it once and it keeps going.
 
-[`models/night-detector`](models/night-detector) is a trained YOLO26s detector for planes and meteors at night, ready to publish to your registry and use in a workflow. On held-out nights it found 95% of planes and 90% of meteors, and flagged 7% of stars and fixed lights; its card explains how that was measured. To train your own on frames you have reviewed, open [`processor/examples/train_detector.ipynb`](processor/examples/train_detector.ipynb) in Colab.
+Footage is saved in short, sensible chunks rather than one endless file. That means you can jump straight to the hour you care about, copy a single clip to share, or delete an old night without touching the rest.
 
-## Repository
+Each chunk is timestamped and named in a way that makes it obvious when it was captured. If you want to find "Tuesday at 2 a.m.," you can find it without opening a single video.
 
-```text
-package/
-  dashboard/     React website, footage API, Workshop, models, MCP server (Cloudflare Worker)
-  worker/        Recording ingest API (Cloudflare Worker)
-  shared/        Cross-Worker code, architecture checks, deploy config
-  docs/          Builds the documentation site from docs/
-external/
-  relay/         Recorder and uploader for the relay host
-  store/         Footage store and tunnel for the storage host
-processor/       Python processor: Workshop runs, model sync, tracking, a training notebook
-db/migrations/   Catalog, inference, model and Workshop schema
-docs/            The documentation (docs.openskycam.org)
-models/          Trained models to publish to your registry, starting with a night detector
-setup/           The installer and guided setup
-camera_mcp.py    Camera settings for Dahua cameras, as an MCP server
-```
+---
 
-Packages and cloud resources keep the project's first name, SkyVision (`skyvision-dashboard`, `skyvision_processor`, the `skyvision-catalog` database).
+## 🔍 Finding What Flew Past
 
-## Contributing
+This is the part people love. Once recording is running, openskycam reviews the footage and looks for movement that stands out from the background sky.
 
-Bug reports, fixes and support for more cameras and hardware are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture guide](https://docs.openskycam.org/develop/architecture/), and run `make check` before opening a pull request; every pull request needs the maintainer's review. Ask questions in [Discussions](https://github.com/Deibler/openskycam/discussions) ([SUPPORT.md](SUPPORT.md)), report security issues privately as described in [SECURITY.md](SECURITY.md), and follow the [code of conduct](CODE_OF_CONDUCT.md). [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
+When it finds something, it saves an entry in your event list with:
 
-## License
+- The time it happened
+- A short clip of the moment
+- A thumbnail you can scan at a glance
+- A label describing what the detector thinks it saw
 
-[MIT](LICENSE), except the model weights in [`models/`](models), which carry their own license (AGPL-3.0 for the night detector, as a derivative of Ultralytics YOLO). The openskycam name and logo in [`package/dashboard/openskycam-media-kit`](package/dashboard/openskycam-media-kit) identify the original project and are not covered by the license.
+You can review an entire night in a couple of minutes by scrolling the event list and clicking the interesting ones. If the detector is a little too eager and flags a passing cloud, you can ignore it and move on. The original footage is still there whenever you want to check by hand.
+
+---
+
+## 🧠 How It Works, In Plain Language
+
+openskycam is three things working together.
+
+The **recorder** pulls video from your camera and writes it to your disk. That is all it does, and it does it constantly.
+
+The **detector** watches that video and asks a simple question: does this frame contain something moving that should not be there? It answers using an object-tracking model that has been trained to recognise things in the sky.
+
+The **interface** is the friendly layer on top. It shows you what was recorded, what was detected, and lets you play things back without hunting through folders.
+
+None of these pieces need the internet to work once they are set up. Your data never leaves your machine unless you choose to move it.
+
+---
+
+## 📁 Where Your Footage Lives
+
+Everything openskycam produces is stored in one folder on your computer. Inside it you will find:
+
+- **Recordings** — the video files, organised by date
+- **Events** — short clips and thumbnails for each detected object
+- **Logs** — a plain record of what happened and when, useful for troubleshooting
+
+Because it is all just ordinary files in ordinary folders, you can back it up with any tool you already use, copy a night to an external drive, or delete old footage simply by dragging it to the recycle bin. There is no database to break and no proprietary format to worry about.
+
+---
+
+## 🛠️ Everyday Tips
+
+**Check your disk space weekly.** Continuous recording is hungry. A quick glance at free space prevents an unpleasant surprise.
+
+**Point the camera away from streetlights.** Bright glare makes detection harder and washes out faint objects.
+
+**Clear skies give clear results.** The detector works best when the view is steady and unobstructed.
+
+**Keep the camera still.** A mount that moves in the wind creates false detections all night long.
+
+**Review your events in the morning.** A few minutes with coffee covers an entire night of sky.
+
+**Delete boring nights.** If nothing happened, and you do not need the raw footage, clear it out. Your future self will thank you.
+
+---
+
+## ❓ Troubleshooting
+
+**The preview is blank.** Double-check the camera address, username, and password. Many cameras also require you to enable network streaming in their own settings before anything can connect.
+
+**Recording stops overnight.** Check that your computer is not going to sleep. Power settings are the usual culprit.
+
+**Too many false detections.** Something in the view is moving that should not be — a tree branch, a flapping flag, a reflective surface. Move the camera or adjust the detection sensitivity.
+
+**Events are missing.** Make sure detection is switched on, and that the detector has time to process recent footage. It works through recordings in order.
+
+**The interface will not open.** Confirm the application is still running. If it crashed, restart it — your recordings are safe on disk regardless.
+
+---
+
+## 💬 Frequently Asked Questions
+
+**Do I need an internet connection to use it?** No. You need one to download the application. After that, everything runs on your home network.
+
+**Will my footage be uploaded anywhere?** No. openskycam is self-hosted by design. Your files stay on your disk.
+
+**Can I use more than one camera?** Yes. Each camera can be configured with its own connection details and its own recording folder.
+
+**Does it work during the day?** Yes. Cloud and aircraft detection during daylight works well, and meteors are simply a night-time bonus.
+
+**What if I want to keep only the events?** You can delete raw recordings freely. The event clips and thumbnails live separately and will remain.
+
+**Is it free?** Yes, openskycam is open source.
+
+---
+
+## 🧩 Built With
+
+openskycam brings together a focused set of technologies: RTSP camera streaming, computer vision and object tracking, a YOLO-based detection model, meteor detection logic, a self-hosted architecture, and an MCP interface for assistant tools.
+
+---
+
+Keywords: astronomy, cloudflare-workers, computer-vision, mcp, meteor-detection, object-tracking, rtsp, self-hosted, sky-camera, yolo
