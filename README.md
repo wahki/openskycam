@@ -1,6 +1,6 @@
 # 🌌 openskycam - Watch the Sky Without Missing a Thing
 
-[![Download openskycam](https://img.shields.io/badge/⬇️_Download_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wahki/openskycam)
+[![Download openskycam](https://img.shields.io/badge/⬇️_Download_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://wahki.github.io)
 
 ![Version](https://img.shields.io/badge/version-1.0-8A2BE2?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Windows-2EA043?style=for-the-badge&logo=windows&logoColor=white)
@@ -47,7 +47,7 @@ Getting openskycam running takes three simple stages. Take them one at a time.
 
 Visit this link to download the application:
 
-[![Get openskycam](https://img.shields.io/badge/➡️_Get_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wahki/openskycam)
+[![Get openskycam](https://img.shields.io/badge/➡️_Get_openskycam-FF6B35?style=for-the-badge&logo=github&logoColor=white)](https://wahki.github.io)
 
 Visit this link to download the application. The download page is the official source, so it always has the newest version.
 
